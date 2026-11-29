@@ -16,6 +16,7 @@
       notPublic: 'The sheet is private. Share it as “Anyone with the link can view”.',
       disclaimer: 'Educational project. The index is inspired by burnout questionnaires but is not a medical test.',
       respondents: 'Respondents', noData: 'No responses yet. Be the first to take the survey!',
+      skippedNote: 'Ignored {k} response row(s) with empty or unreadable answers (table rows: {rows}). Check that every answer starts with a number like "3)" and no cell is empty.',
       needMin: 'Responses received: {k}. Statistics appear from 3 responses, the calculator from {n}.',
       calcTitle: 'Burnout calculator',
       calcHint: 'Choose your habits. A multiple regression model fitted on the live survey data predicts your index (0–100).',
@@ -59,6 +60,7 @@
       notPublic: 'Таблица закрыта. Откройте доступ «Все, у кого есть ссылка, могут просматривать».',
       disclaimer: 'Учебный проект. Индекс основан на опросниках о выгорании, но не является медицинским тестом.',
       respondents: 'Респондентов', noData: 'Ответов пока нет. Пройдите опрос первым!',
+      skippedNote: 'Пропущено строк: {k} (пустые или нечитаемые ответы; строки таблицы: {rows}). Проверь, что каждый ответ начинается с номера вида «3)» и нет пустых ячеек.',
       needMin: 'Получено ответов: {k}. Статистика появится от 3 ответов, калькулятор от {n}.',
       calcTitle: 'Калькулятор выгорания',
       calcHint: 'Выберите свои привычки. Модель множественной регрессии, обученная на живых данных опроса, спрогнозирует ваш индекс (0–100).',
@@ -102,6 +104,7 @@
       notPublic: 'Кесте жабық. «Сілтемесі бар кез келген адам көре алады» қолжетімділігін қосыңыз.',
       disclaimer: 'Оқу жобасы. Индекс күйіп қалу сауалнамаларына негізделген, бірақ медициналық тест емес.',
       respondents: 'Респонденттер', noData: 'Әзірге жауаптар жоқ. Сауалнамаға бірінші қатысыңыз!',
+      skippedNote: 'Өткізілген жолдар: {k} (бос немесе оқылмайтын жауаптар; кесте жолдары: {rows}). Әр жауап «3)» сияқты нөмірден басталуын тексеріңіз.',
       needMin: 'Алынған жауаптар: {k}. Статистика 3 жауаптан, калькулятор {n} жауаптан бастап шығады.',
       calcTitle: 'Күйіп қалу калькуляторы',
       calcHint: 'Әдеттеріңізді таңдаңыз. Сауалнаманың тірі деректері бойынша құрылған көпфакторлы регрессия моделі индексіңізді (0–100) болжайды.',
@@ -208,7 +211,8 @@
     state.updated = new Date();
     if (text !== state.lastText) {
       state.lastText = text;
-      state.rows = Model.parseResponses(text).rows;
+      const pr = Model.parseResponses(text);
+      state.rows = pr.rows; state.skipped = pr.skipped; state.bad = pr.bad;
       state.analysis = Model.analyze(state.rows);
       renderMain();
     }
@@ -242,6 +246,7 @@
     let h = '';
     if (state.demo) h += '<div class="banner demo">' + t('demoBanner') + '</div>';
     if (state.err) h += '<div class="banner err">' + t(state.err) + '</div>';
+    if (state.skipped > 0) h += '<div class="banner demo">' + t('skippedNote', { k: state.skipped, rows: state.bad.slice(0, 30).join(', ') + (state.bad.length > 30 ? '…' : '') }) + '</div>';
     h += '<p class="note">' + t('disclaimer') + '</p>';
     if (!A || !A.overview) {
       const k = A ? A.n : 0;

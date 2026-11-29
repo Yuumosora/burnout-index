@@ -51,7 +51,7 @@
   // превращает CSV в массив валидных респондентов; некорректные строки пропускает
   M.parseResponses = text => {
     const table = M.parseCSV(text);
-    const out = []; let skipped = 0;
+    const out = [], bad = []; let skipped = 0;
     for (let r = 1; r < table.length; r++) { // строка 0 — заголовки
       const line = table[r];
       const codes = {}, x = {};
@@ -67,11 +67,11 @@
         if (!(v >= 1 && v <= 5)) { ok = false; break; }
         sum += v;
       }
-      if (!ok) { skipped++; continue; }
+      if (!ok) { skipped++; bad.push(r + 1); continue; }
       const index = M.burnoutIndex(sum);
       out.push({ codes, x, index, level: M.level(index) });
     }
-    return { rows: out, skipped };
+    return { rows: out, skipped, bad };
   };
 
   /* ---------- анализ ---------- */
