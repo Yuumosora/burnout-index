@@ -16,6 +16,7 @@
       notPublic: 'The sheet is private. Share it as “Anyone with the link can view”.',
       disclaimer: 'Educational project. The index is inspired by burnout questionnaires but is not a medical test.',
       respondents: 'Respondents', noData: 'No responses yet. Be the first to take the survey!',
+      needMin: 'Responses received: {k}. Statistics appear from 3 responses, the calculator from {n}.',
       calcTitle: 'Burnout calculator',
       calcHint: 'Choose your habits. A multiple regression model fitted on the live survey data predicts your index (0–100).',
       predicted: 'Predicted index', interval: '95% prediction interval', level: 'Level',
@@ -58,6 +59,7 @@
       notPublic: 'Таблица закрыта. Откройте доступ «Все, у кого есть ссылка, могут просматривать».',
       disclaimer: 'Учебный проект. Индекс основан на опросниках о выгорании, но не является медицинским тестом.',
       respondents: 'Респондентов', noData: 'Ответов пока нет. Пройдите опрос первым!',
+      needMin: 'Получено ответов: {k}. Статистика появится от 3 ответов, калькулятор от {n}.',
       calcTitle: 'Калькулятор выгорания',
       calcHint: 'Выберите свои привычки. Модель множественной регрессии, обученная на живых данных опроса, спрогнозирует ваш индекс (0–100).',
       predicted: 'Прогноз индекса', interval: '95% прогнозный интервал', level: 'Уровень',
@@ -100,6 +102,7 @@
       notPublic: 'Кесте жабық. «Сілтемесі бар кез келген адам көре алады» қолжетімділігін қосыңыз.',
       disclaimer: 'Оқу жобасы. Индекс күйіп қалу сауалнамаларына негізделген, бірақ медициналық тест емес.',
       respondents: 'Респонденттер', noData: 'Әзірге жауаптар жоқ. Сауалнамаға бірінші қатысыңыз!',
+      needMin: 'Алынған жауаптар: {k}. Статистика 3 жауаптан, калькулятор {n} жауаптан бастап шығады.',
       calcTitle: 'Күйіп қалу калькуляторы',
       calcHint: 'Әдеттеріңізді таңдаңыз. Сауалнаманың тірі деректері бойынша құрылған көпфакторлы регрессия моделі индексіңізді (0–100) болжайды.',
       predicted: 'Болжамды индекс', interval: '95% болжам аралығы', level: 'Деңгей',
@@ -241,7 +244,8 @@
     if (state.err) h += '<div class="banner err">' + t(state.err) + '</div>';
     h += '<p class="note">' + t('disclaimer') + '</p>';
     if (!A || !A.overview) {
-      h += card(t('overviewTitle'), '', '<p>' + t('noData') + '</p>');
+      const k = A ? A.n : 0;
+      h += card(t('overviewTitle'), '', '<p>' + (k > 0 ? t('needMin', { k: k, n: Model.MIN_N_REGRESSION }) : t('noData')) + '</p>');
     } else {
       h += calcCard(A) + overviewCard(A) + corrCard(A) + multiCard(A) + groupsCard(A);
     }
