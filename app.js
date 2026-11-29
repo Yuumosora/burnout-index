@@ -1,11 +1,9 @@
-/* app.js — интерфейс: загрузка данных из Google Таблицы, перевод EN/RU/KZ, калькулятор, графики. */
 (function () {
   'use strict';
   const { Stats, Model } = window;
   const CFG = window.CONFIG || {};
   const P = Model.PREDICTORS;
 
-  /* ===================== переводы ===================== */
   const I18N = {
     en: {
       appTitle: 'Student Burnout Index',
@@ -153,7 +151,6 @@
     ['m9', 'ŷ ± t*·σ·√(1 + xᵀ(XᵀX)⁻¹x)']
   ];
 
-  /* ===================== состояние ===================== */
   function pickLang() {
     try { const s = localStorage.getItem('lang'); if (s && I18N[s]) return s; } catch (e) { /* ignore */ }
     const n = (navigator.language || 'en').toLowerCase();
@@ -177,7 +174,6 @@
   const $ = id => document.getElementById(id);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-  /* ===================== загрузка данных ===================== */
   function dataUrl() {
     if (CFG.CSV_URL) return CFG.CSV_URL;
     if (CFG.SHEET_ID) {
@@ -219,7 +215,6 @@
     renderStatus();
   }
 
-  /* ===================== отрисовка ===================== */
   function renderStatus() {
     const A = state.analysis, n = A ? A.n : 0;
     const dot = state.err ? 'off' : state.demo ? 'demo' : '';
@@ -260,7 +255,6 @@
     if (A && A.overview) { updateCalc(); if (!$('calcOut')) drawHist(); drawScatter(); }
   }
 
-  /* ---------- калькулятор ---------- */
   function calcCard(A) {
     let body;
     if (!A.multi) {
@@ -303,7 +297,6 @@
     drawHist(y);
   }
 
-  /* ---------- общая статистика ---------- */
   function overviewCard(A) {
     const o = A.overview, L = o.levels, N = A.n;
     const tile = (v, l) => '<div class="tile"><b>' + v + '</b><span>' + l + '</span></div>';
@@ -320,7 +313,6 @@
     return card(t('overviewTitle'), '', body);
   }
 
-  /* ---------- корреляции ---------- */
   function corrCard(A) {
     const list = P.map(p => ({ p, c: A.corr[p.key] })).filter(x => x.c).sort((a, b) => Math.abs(b.c.r) - Math.abs(a.c.r));
     const rows = list.map(({ p, c }) =>
@@ -336,7 +328,6 @@
     return card(t('corrTitle'), t('corrHint'), body);
   }
 
-  /* ---------- множественная регрессия ---------- */
   function multiCard(A) {
     const m = A.multi;
     if (!m) return card(t('multiTitle'), '', '<p>' + t('needMore', { n: Model.MIN_N_REGRESSION, k: A.n }) + '</p>');
@@ -353,7 +344,6 @@
     return card(t('multiTitle'), '', body);
   }
 
-  /* ---------- сравнение групп ---------- */
   function groupsCard(A) {
     let body = '';
     const idx = pred => state.rows.filter(pred).map(r => r.index);
@@ -390,7 +380,6 @@
     return card(t('methodsTitle'), '', body);
   }
 
-  /* ===================== графики (canvas) ===================== */
   function setup(c) {
     const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
@@ -448,7 +437,7 @@
     g.textAlign = 'center';
     p.vals.forEach((v, i) => g.fillText(p.labels[i], X(v), h - 18));
     g.fillText(t('f_' + p.key), m.l + pw / 2, h - 4);
-    // детерминированный «джиттер», чтобы точки на одной вертикали не сливались
+
     state.rows.forEach((r, i) => {
       const jit = (((i * 2654435761) % 1000) / 1000 - 0.5) * (pw / p.vals.length) * 0.5;
       g.globalAlpha = 0.5; g.fillStyle = css('--' + r.level);
@@ -461,7 +450,6 @@
     }
   }
 
-  /* ===================== события ===================== */
   function bindMain() {
     document.querySelectorAll('select[data-k]').forEach(sel => sel.addEventListener('change', () => {
       state.calc[sel.dataset.k] = parseInt(sel.value, 10);
@@ -482,7 +470,6 @@
   let rt;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { updateCalc(); drawScatter(); if (!$('calcOut')) drawHist(); }, 120); });
 
-  /* ===================== старт ===================== */
   renderChrome();
   load();
   setInterval(load, Math.max(5, CFG.REFRESH_SECONDS || 15) * 1000);
