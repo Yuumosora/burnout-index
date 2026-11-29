@@ -1,12 +1,8 @@
-/* model.js — разбор CSV из Google Таблицы, расчёт индекса выгорания и весь анализ.
-   Работает и в браузере (window.Model), и в Node.js. */
 (function (root) {
   'use strict';
   const Stats = root.Stats || require('./stats.js');
   const M = {};
 
-  /* Столбцы CSV: 0 = Timestamp, 1..7 = факторы, 8..13 = шесть вопросов о выгорании.
-     codes — номер выбранного варианта (1,2,3...), vals — числовое значение для расчётов. */
   M.PREDICTORS = [
     { key: 'sleep',    col: 1, vals: [4.5, 5.5, 6.5, 7.5, 8.5], labels: ['<5', '5–6', '6–7', '7–8', '>8'] },
     { key: 'study',    col: 2, vals: [1, 3, 5, 7, 9],           labels: ['<2', '2–4', '4–6', '6–8', '>8'] },
@@ -17,13 +13,13 @@
     { key: 'support',  col: 7, vals: [1, 2, 3, 4, 5],           labels: ['1', '2', '3', '4', '5'] }
   ];
   M.BURNOUT_COLS = [8, 9, 10, 11, 12, 13];
-  M.MIN_N_REGRESSION = M.PREDICTORS.length + 10; // минимум наблюдений для множественной регрессии
+  M.MIN_N_REGRESSION = M.PREDICTORS.length + 10; 
 
-  // индекс 0–100: сумма шести ответов (6..30) -> шкала 0..100
+
   M.burnoutIndex = sum => (sum - 6) / 24 * 100;
   M.level = idx => (idx < 33 ? 'low' : idx < 66 ? 'mid' : 'high');
 
-  /* ---------- CSV ---------- */
+
   M.parseCSV = text => {
     const rows = [];
     let row = [], cell = '', q = false;
@@ -48,11 +44,11 @@
 
   const leadInt = s => { const m = /^\s*(\d+)/.exec(s == null ? '' : String(s)); return m ? parseInt(m[1], 10) : NaN; };
 
-  // превращает CSV в массив валидных респондентов; некорректные строки пропускает
+
   M.parseResponses = text => {
     const table = M.parseCSV(text);
     const out = [], bad = []; let skipped = 0;
-    for (let r = 1; r < table.length; r++) { // строка 0 — заголовки
+    for (let r = 1; r < table.length; r++) { 
       const line = table[r];
       const codes = {}, x = {};
       let ok = true;
@@ -74,7 +70,7 @@
     return { rows: out, skipped, bad };
   };
 
-  /* ---------- анализ ---------- */
+
   M.analyze = rows => {
     const n = rows.length;
     const res = { n };
@@ -88,7 +84,7 @@
     });
     rows.forEach(r => res.overview.levels[r.level]++);
 
-    // корреляции и простые регрессии
+
     res.corr = {}; res.simple = {};
     for (const p of M.PREDICTORS) {
       const xs = rows.map(r => r.x[p.key]);
@@ -96,7 +92,7 @@
       res.simple[p.key] = Stats.linreg(xs, idx);
     }
 
-    // множественная регрессия
+
     if (n >= M.MIN_N_REGRESSION) {
       const X = rows.map(r => M.PREDICTORS.map(p => r.x[p.key]));
       res.multi = Stats.multireg(X, idx);
@@ -104,14 +100,14 @@
     res.xMeans = {};
     M.PREDICTORS.forEach(p => { res.xMeans[p.key] = Stats.mean(rows.map(r => r.x[p.key])); });
 
-    // группы: работающие vs неработающие
+ 
     const works = rows.filter(r => r.codes.work >= 2).map(r => r.index);
     const noWork = rows.filter(r => r.codes.work === 1).map(r => r.index);
     if (works.length >= 3 && noWork.length >= 3) {
       res.groups = { welch: Stats.welch(works, noWork), f: Stats.fTest(works, noWork) };
     }
 
-    // доли: высокий уровень выгорания при сне <=6 ч и >6 ч
+
     const short = rows.filter(r => r.codes.sleep <= 2), long = rows.filter(r => r.codes.sleep >= 3);
     if (short.length >= 2 && long.length >= 2) {
       const hs = short.filter(r => r.level === 'high').length, hl = long.filter(r => r.level === 'high').length;
@@ -119,7 +115,7 @@
         Stats.prop2(hs, short.length, hl, long.length));
     }
 
-    // хи-квадрат: подработка (да/нет) × уровень выгорания
+
     const lv = ['low', 'mid', 'high'];
     let table = [rows.filter(r => r.codes.work >= 2), rows.filter(r => r.codes.work === 1)]
       .map(g => lv.map(l => g.filter(r => r.level === l).length));
@@ -132,7 +128,7 @@
     return res;
   };
 
-  // прогноз по модели для набора кодов (индексы вариантов 1..k)
+
   M.predict = (analysis, codes) => {
     if (!analysis || !analysis.multi) return null;
     const xv = M.PREDICTORS.map(p => p.vals[codes[p.key] - 1]);
@@ -141,7 +137,7 @@
     return { yhat: clip(pr.yhat), lo: clip(pr.lo), hi: clip(pr.hi), raw: pr.yhat, xv };
   };
 
-  /* ---------- демо-данные (пока форма не подключена) ---------- */
+
   function mulberry32(a) {
     return function () {
       a |= 0; a = a + 0x6D2B79F5 | 0;
